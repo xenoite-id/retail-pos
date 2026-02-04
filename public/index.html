@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail POS System - Kasir</title>
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/assets/css/pos.css">
+    <style>
+        @media print {
+            body { font-size: 12px; }
+            .no-print { display: none; }
+            .print-only { display: block; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row no-print">
+            <!-- Header -->
+            <div class="col-12 bg-primary text-white p-3 mb-3">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <h4 class="mb-0">
+                            <i class="fas fa-cash-register"></i> 
+                            Retail POS
+                        </h4>
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <div class="d-flex align-items-center justify-content-center">
+                            <label class="me-2">Gudang:</label>
+                            <select id="warehouse-select" class="form-select form-select-sm" style="width: auto;">
+                                <option value="1">Gudang Utama</option>
+                                <option value="2">Toko Cabang 1</option>
+                                <option value="3">Toko Cabang 2</option>
+                            </select>
+                            <label class="ms-3 me-2">Kasir:</label>
+                            <span id="current-cashier">Kasir 1</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-end">
+                        <span id="current-date"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Panel - Product Selection -->
+            <div class="col-lg-8 no-print">
+                <!-- Search Bar -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <input type="text" id="product-search" class="form-control" 
+                                           placeholder="Cari produk berdasarkan nama, SKU, atau barcode...">
+                                    <button class="btn btn-outline-secondary" type="button" id="barcode-scan">
+                                        <i class="fas fa-barcode"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="category-filter" class="form-select">
+                                    <option value="">Semua Kategori</option>
+                                    <option value="1">Makanan</option>
+                                    <option value="2">Minuman</option>
+                                    <option value="3">Rokok</option>
+                                    <option value="4">Obat-obatan</option>
+                                    <option value="5">Kosmetik</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="customer-select" class="form-select">
+                                    <option value="">Pelanggan Umum</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Grid -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Produk</h5>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-outline-primary active" data-view="grid">
+                                <i class="fas fa-th"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-view="list">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                        <div id="product-grid" class="row g-2">
+                            <!-- Products will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Categories -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6>Kategori Cepat</h6>
+                        <div class="btn-group-vertical d-grid gap-2" role="group">
+                            <button class="btn btn-outline-primary text-start" onclick="filterByCategory('1')">
+                                <i class="fas fa-utensils"></i> Makanan
+                            </button>
+                            <button class="btn btn-outline-primary text-start" onclick="filterByCategory('2')">
+                                <i class="fas fa-glass-water"></i> Minuman
+                            </button>
+                            <button class="btn btn-outline-primary text-start" onclick="filterByCategory('3')">
+                                <i class="fas fa-smoking"></i> Rokok
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel - Cart -->
+            <div class="col-lg-4">
+                <!-- Cart Items -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Keranjang</h5>
+                        <button class="btn btn-sm btn-danger" id="clear-cart" onclick="clearCart()">
+                            <i class="fas fa-trash"></i> Kosongkan
+                        </button>
+                    </div>
+                    <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                        <div id="cart-items">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                                <p>Keranjang kosong</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cart Summary -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-6">Subtotal:</div>
+                            <div class="col-6 text-end" id="subtotal">Rp 0</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6">Diskon:</div>
+                            <div class="col-6 text-end">
+                                <input type="number" id="discount-amount" class="form-control form-control-sm text-end" 
+                                       placeholder="0" min="0" onchange="updateCartSummary()">
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6">PPN (11%):</div>
+                            <div class="col-6 text-end" id="tax-amount">Rp 0</div>
+                        </div>
+                        <hr>
+                        <div class="row mb-3">
+                            <div class="col-6"><strong>Total:</strong></div>
+                            <div class="col-6 text-end"><strong id="grand-total">Rp 0</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Info -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="form-label">Tipe Harga:</label>
+                                <select id="price-type" class="form-select form-select-sm" onchange="updateCartSummary()">
+                                    <option value="retail">Eceran</option>
+                                    <option value="wholesale">Grosir</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Pelanggan:</label>
+                                <input type="text" id="customer-name" class="form-control form-control-sm" 
+                                       placeholder="Nama Pelanggan">
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label">Catatan:</label>
+                            <textarea id="order-notes" class="form-control form-control-sm" rows="2" 
+                                      placeholder="Catatan pesanan..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Section -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6>Metode Pembayaran</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-success w-100" onclick="setPaymentMethod('cash')">
+                                    <i class="fas fa-money-bill-wave"></i><br>Tunai
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-primary w-100" onclick="setPaymentMethod('qris')">
+                                    <i class="fas fa-qrcode"></i><br>QRIS
+                                </button>
+                            </div>
+                            <div class="col-4">
+                                <button class="btn btn-outline-primary w-100" onclick="setPaymentMethod('ovo')">
+                                    OVO
+                                </button>
+                            </div>
+                            <div class="col-4">
+                                <button class="btn btn-outline-primary w-100" onclick="setPaymentMethod('dana')">
+                                    DANA
+                                </button>
+                            </div>
+                            <div class="col-4">
+                                <button class="btn btn-outline-primary w-100" onclick="setPaymentMethod('shopeepay')">
+                                    ShopeePay
+                                </button>
+                            </div>
+                            <div class="col-12" id="cash-payment-section" style="display: none;">
+                                <div class="input-group">
+                                    <span class="input-group-text">Rp</span>
+                                    <input type="number" id="cash-amount" class="form-control" 
+                                           placeholder="Jumlah tunai" min="0">
+                                </div>
+                                <div class="text-end mt-2">
+                                    <small>Kembalian: <strong id="change-amount">Rp 0</strong></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-warning w-100" onclick="holdTransaction()">
+                            <i class="fas fa-pause"></i> Tahan
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-success w-100" onclick="processPayment()" id="checkout-btn">
+                            <i class="fas fa-credit-card"></i> Bayar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Proses Pembayaran</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="payment-content">
+                        <!-- Payment content will be loaded here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-success" id="confirm-payment-btn">
+                        Konfirmasi Pembayaran
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/js/pos.js"></script>
+</body>
+</html>
